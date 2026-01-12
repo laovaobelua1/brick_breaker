@@ -18,3 +18,6 @@ pub struct StartUI;
 
 #[derive(Component)]
 pub struct GameOverUI;
+
+#[derive(Component)]
+pub struct PowerUp{}

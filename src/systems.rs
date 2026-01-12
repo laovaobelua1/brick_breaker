@@ -7,9 +7,11 @@ use crate::components::*;
 use crate::resources::*;
 use crate::events::*;
 
+use crate::GameState;
+
 const PADDLE_SPEED: f32 = 500.0;
 const PADDLE_SIZE: Vec2 = Vec2::new(120.0, 30.0);
-const BALL_SPEED: f32 = 250.0;
+const BALL_SPEED: f32 = 170.0;
 const BALL_SIZE: Vec2 = Vec2::new(30.0, 30.0);
 const BRICK_SIZE: Vec2 = Vec2::new(80.0, 30.0);
 const POWER_UP_DROP_CHANCE: f32 = 0.9;
@@ -19,6 +21,8 @@ const POWER_UP_SPEED: f32 = 150.0;
 pub fn spawn_camera(mut commands: Commands) {
     commands.spawn(Camera2dBundle::default());
 }
+
+//paddle
 
 pub fn spawn_paddle(
     mut commands: Commands,
@@ -85,7 +89,7 @@ pub fn confine_paddle(
     }
 }
 
-
+//ball
 
 pub fn spawn_ball(
     mut commands: Commands,
@@ -179,6 +183,119 @@ pub fn update_ball_direction(
 
 }
 
+
+
+
+
+
+
+// pub fn spawn_bricks(
+//     mut commands: Commands,
+//     assets_server: Res<AssetServer>,
+//     window_query: Query<&Window, With<PrimaryWindow>>,
+// ) {
+//     let window = window_query.get_single().unwrap();
+
+//     let rows = 10;
+//     let cols = window.width() as usize / (BRICK_SIZE.x as usize + 10);
+
+//     let start_x = window.width() / -2.0 + BRICK_SIZE.x / 2.0 + 10.0;
+//     let start_y = window.height() / 2.0 - BRICK_SIZE.y / 2.0 - 10.0;
+
+//     for row in 0..rows {
+//         for col in 0..cols {
+//             let hp = if row < 4 { 2 } else { 1 };
+//             // if row % 2 == 0 && col % 3 == 1 {
+//             //     continue;
+//             // }
+//             let texture = if hp == 2 {
+//                 assets_server.load("sprites/element_yellow_rectangle.png")
+//             } else {
+//                 assets_server.load("sprites/element_green_rectangle.png")
+//             };
+            
+
+//             commands.spawn((
+//                 SpriteBundle {
+//                     transform: Transform::from_xyz(
+//                         start_x + col as f32 * (BRICK_SIZE.x + 10.0),
+//                         start_y - row as f32 * (BRICK_SIZE.y + 10.0),
+//                         0.0,
+//                     ),
+//                     texture,
+//                     ..default()
+//                 },
+//                 Brick { hp },
+//             ));
+//         }
+//     }
+// }
+
+
+
+pub fn spawn_bricks(
+    mut commands: Commands,
+    assets_server: Res<AssetServer>,
+    window_query: Query<&Window, With<PrimaryWindow>>,
+) {
+    let window = window_query.get_single().unwrap();
+
+    let rows = 10;
+    let cols = (window.width() as usize / (BRICK_SIZE.x as usize + 10)).min(14);
+
+    let start_x = window.width() / -2.0 + BRICK_SIZE.x / 2.0 + 10.0;
+    let start_y = window.height() / 2.0 - BRICK_SIZE.y / 2.0 - 50.0;
+
+    let center_col = cols / 2;
+
+    for row in 1..rows {
+        for col in 0..cols {
+            
+            if col == center_col - 3  {
+                continue; 
+            }
+            
+            if col == center_col + 3 {
+                continue;
+            }
+
+            let (hp, texture) = match row {
+                1..=2 => (3, assets_server.load("sprites/element_red_rectangle.png")),      
+                3..=6 => (2, assets_server.load("sprites/element_yellow_rectangle.png")),   
+                _ => (1, assets_server.load("sprites/element_green_rectangle.png")),         
+            };
+            
+            commands.spawn((
+                SpriteBundle {
+                    transform: Transform::from_xyz(
+                        start_x + col as f32 * (BRICK_SIZE.x + 10.0),
+                        start_y - row as f32 * (BRICK_SIZE.y + 10.0),
+                        0.0,
+                    ),
+                    texture,
+                    ..default()
+                },
+                Brick { hp },
+            ));
+        }
+    }
+}
+
+
+pub fn update_brick_appearance(
+    mut brick_query: Query<(&Brick, &mut Handle<Image>), Changed<Brick>>,
+    assets_server: Res<AssetServer>,
+) {
+    for (brick, mut texture) in brick_query.iter_mut() {
+        *texture = match brick.hp {
+            3 => assets_server.load("sprites/element_red_rectangle.png"),
+            2 => assets_server.load("sprites/element_yellow_rectangle.png"),
+            1 => assets_server.load("sprites/element_green_rectangle.png"),
+            _ => continue,
+        };
+    }
+}
+
 //ball, paddle
 //collision detection
 
@@ -213,48 +330,6 @@ pub fn ball_paddle_collision(
 }
 
 
-pub fn spawn_bricks(
-    mut commands: Commands,
-    assets_server: Res<AssetServer>,
-    window_query: Query<&Window, With<PrimaryWindow>>,
-) {
-    let window = window_query.get_single().unwrap();
-
-    let rows = 10;
-    let cols = window.width() as usize / (BRICK_SIZE.x as usize + 10);
-
-    let start_x = window.width() / -2.0 + BRICK_SIZE.x / 2.0 + 10.0;
-    let start_y = window.height() / 2.0 - BRICK_SIZE.y / 2.0 - 10.0;
-
-    for row in 0..rows {
-        for col in 0..cols {
-            let hp = if row < 4 { 2 } else { 1 };
-            // if row % 2 == 0 && col % 3 == 1 {
-            //     continue;
-            // }
-            let texture = if hp == 2 {
-                assets_server.load("sprites/element_yellow_rectangle.png")
-            } else {
-                assets_server.load("sprites/element_green_rectangle.png")
-            };
-            
-
-            commands.spawn((
-                SpriteBundle {
-                    transform: Transform::from_xyz(
-                        start_x + col as f32 * (BRICK_SIZE.x + 10.0),
-                        start_y - row as f32 * (BRICK_SIZE.y + 10.0),
-                        0.0,
-                    ),
-                    texture,
-                    ..default()
-                },
-                Brick { hp },
-            ));
-        }
-    }
-}
-
 pub fn ball_brick_collision(
     mut commands: Commands,
     mut ball_query: Query<(&mut Transform, &mut Ball), Without<Brick>>,
@@ -281,12 +356,12 @@ pub fn ball_brick_collision(
                 let sound_break = assets_server.load("audio/laserLarge_003.ogg");
 
                 if overlap_x < overlap_y {
-                    // va chạm trái / phải
+                    // trái phải
                     audio.play(sound_effect);
                     ball.direction.x = -ball.direction.x;
                     ball_transform.translation.x += overlap_x * dx.signum();
                 } else {
-                    // va chạm trên / dưới
+                    // trên dưới
                     audio.play(sound_effect);
                     ball.direction.y = -ball.direction.y;
                     ball_transform.translation.y += overlap_y * dy.signum();
@@ -326,8 +401,7 @@ pub fn update_score(score: Res<Score>) {
     }
 }
 
-#[derive(Component)]
-pub struct PowerUp{}
+
 
 pub fn power_up_fall(
     mut query: Query<&mut Transform, With<PowerUp>>,
@@ -366,7 +440,7 @@ pub fn paddle_collect_power_up(
                     ..default()
                 },
                 Ball {
-                    direction: Vec2::new(random::<f32>(), 1.0).normalize(),
+                    direction: Vec2::new(random::<f32>()*2.0-1.0, 1.0).normalize(),
                 },
             ));
         }
@@ -439,51 +513,66 @@ pub fn start_game(
 
 pub fn spawn_game_over_ui(mut commands: Commands) {
     commands.spawn((
-        TextBundle::from_section(
-            "GAME OVER\nPRESS R TO RESTART",
-            TextStyle {
-                font_size: 48.0,
-                color: Color::RED,
-                ..default()
-            },
-        )
-        .with_style(Style {
-            margin: UiRect::all(Val::Auto),
-            ..default()
-        }),
+        // TextBundle::from_section(
+        //     "GAME OVER\nPRESS R TO RESTART",
+        //     TextStyle {
+        //         font_size: 48.0,
+        //         color: Color::RED,
+        //         ..default()
+        //     },
+        // )
+        // .with_style(Style {
+        //     margin: UiRect::all(Val::Auto),
+        //     ..default()
+        
         GameOverUI,
     ));
 }
 
-use crate::GameState;
+
 
 pub fn restart_game(
     keyboard: Res<Input<KeyCode>>,
     mut next_state: ResMut<NextState<GameState>>,
+    mut score: ResMut<Score>,
 ) {
     if keyboard.just_pressed(KeyCode::R) {
+        score.value = 0;
         next_state.set(GameState::Playing);
     }
 }
 
-pub fn despawn_level(
+pub fn cleanup_game(
     mut commands: Commands,
-    entities: Query<Entity, Or<(With<Paddle>, With<Ball>, With<Brick>, With<PowerUp>)>>,
-    ui: Query<Entity, Or<(With<StartUI>, With<GameOverUI>)>>,
-    mut next_state: ResMut<NextState<GameState>>,
+    paddle_query: Query<Entity, With<Paddle>>,
+    ball_query: Query<Entity, With<Ball>>,
+    brick_query: Query<Entity, With<Brick>>,
+    power_up_query: Query<Entity, With<PowerUp>>,
+    ui_query: Query<Entity, With<GameOverUI>>,
 ) {
-    for e in entities.iter() {
-        commands.entity(e).despawn();
+    for entity in paddle_query.iter() {
+        commands.entity(entity).despawn();
     }
-    for e in ui.iter() {
-        commands.entity(e).despawn();
+    for entity in ball_query.iter() {
+        commands.entity(entity).despawn();
     }
-    
-    next_state.set(GameState::Playing);
+    for entity in brick_query.iter() {
+        commands.entity(entity).despawn();
+    }
+    for entity in power_up_query.iter() {
+        commands.entity(entity).despawn();
+    }
+    for entity in ui_query.iter() {
+        commands.entity(entity).despawn();
+    }
 }
 
-
-
-
-
-
+pub fn check_win_game(
+    brick_query: Query<(), With<Brick>>,
+    mut next_state: ResMut<NextState<GameState>>,
+) {
+    if brick_query.is_empty() {
+        println!("YOU WIN! All bricks destroyed!");
+        next_state.set(GameState::GameOver);
+    }
+}

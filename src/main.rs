@@ -17,11 +17,9 @@ fn main() {
         .add_event::<GameOver>()
         .add_startup_system(spawn_camera)
 
-        // ===== START =====
         .add_system(spawn_start_ui.in_schedule(OnEnter(GameState::Start)))
         .add_system(start_game.in_set(OnUpdate(GameState::Start)))
 
-        // ===== PLAYING =====
         .add_systems(
             (spawn_paddle, spawn_ball, spawn_bricks)
                 .in_schedule(OnEnter(GameState::Playing)),
@@ -38,17 +36,19 @@ fn main() {
                 power_up_fall,
                 paddle_collect_power_up,
                 check_game_over,
+                check_win_game,
                 update_score,
                 handle_game_over,
+                update_brick_appearance,
+
             )
                 .in_set(OnUpdate(GameState::Playing)),
         )
 
-        // ===== GAME OVER =====
         .add_system(spawn_game_over_ui.in_schedule(OnEnter(GameState::GameOver)))
+        .add_system(cleanup_game.in_schedule(OnExit(GameState::GameOver)))
         .add_system(restart_game.in_set(OnUpdate(GameState::GameOver)))
 
-        // ===== GLOBAL =====
         .add_system(exit_game)
         .run();
 }
